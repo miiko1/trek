@@ -1,0 +1,52 @@
+name: trek
+
+x-default-logging: &default-logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  trek:
+    image: mauriceboe/trek:latest
+    pull_policy: always
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - KILL
+    tmpfs:
+      - /tmp:noexec,nosuid,size=128m
+    ports:
+      - "${TREK_BIND:-0.0.0.0}:${TREK_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Generate one with openssl rand -hex 32 and set ENCRYPTION_KEY in .env}
+      TZ: ${TZ:-UTC}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      FORCE_HTTPS: ${FORCE_HTTPS:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+    volumes:
+      - trek_data:/app/data
+      - trek_uploads:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:$${PORT:-3000}/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    pids_limit: 256
+    stop_grace_period: 30s
+    logging: *default-logging
+
+volumes:
+  trek_data:
+  trek_uploads:
