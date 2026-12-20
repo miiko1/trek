@@ -141,6 +141,20 @@ The Compose file enables a read-only root filesystem, drops all Linux capabiliti
 
 These settings do not replace network controls. Keep the host port restricted to the Caddy machine, protect the encryption key, and maintain tested backups.
 
+## Troubleshooting
+
+- **Container restart-looping on boot**: almost always a missing/invalid `ENCRYPTION_KEY` — the
+  stack requires it (`:?` interpolation). Generate with `openssl rand -hex 32`; changing it later
+  makes previously stored encrypted data unreadable.
+- **Healthcheck never passes**: it probes `http://localhost:3000/api/health` inside the container;
+  check `docker compose logs trek` for the real error (usually DB migration or the encryption key).
+- **OAuth metadata reports `http://localhost:3000`**: that's the container's view of itself. Behind
+  a proxy set `FORCE_HTTPS=true` and `TRUST_PROXY=1`, and register clients against the public URL.
+- **Site 502 from Caddy**: confirm the upstream — on this homelab `trek.miikonet.net` points at
+  `192.168.1.21:3000`; the old `192.168.1.31:3000` backend is dead.
+- **SQLite locked/corrupt after a hard kill**: stop the container before filesystem-level backups;
+  restore from a volume snapshot taken while stopped.
+
 ## Upstream documentation
 
 - [TREK repository](https://github.com/liketrek/TREK)
