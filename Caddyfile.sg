@@ -1,0 +1,10 @@
+trek.miikonet.net {
+	tls {
+		dns cloudflare {$CF_API_TOKEN}
+	}
+	log {
+		output stdout
+		format json
+	}
+	reverse_proxy trek:3000
+}
